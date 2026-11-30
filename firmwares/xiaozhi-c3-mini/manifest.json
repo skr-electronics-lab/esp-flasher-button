@@ -1,0 +1,29 @@
+{
+  "name": "XiaoZhi AI Firmware",
+  "version": "2.5.3",
+  "description": "XiaoZhi AI voice assistant (SKR build) for the ESP32-C3 Super Mini",
+  "newImage": true,
+  "flashSettings": {
+    "mode": "dio",
+    "freq": "80m",
+    "flashSize": "4MB",
+    "baud": 460800,
+    "compress": true
+  },
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "flashSettings": {
+        "mode": "dio",
+        "freq": "80m",
+        "flashSize": "4MB"
+      },
+      "parts": [
+        {
+          "path": "Xiaozhi-SKR-C3-Mini-v2.5.3.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
