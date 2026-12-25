@@ -109,6 +109,17 @@ Wrap any custom HTML button, link, or card using `slot="activate"` to keep your 
 | `erase-first` | off | Erases entire flash before writing. |
 | `baud` | `460800` | Flash baud rate (`921600`, `460800`, `230400`, `115200`). |
 | `wifi` | `true` | Enable/disable post-flash Wi-Fi provisioning. Set `wifi="false"` or `no-wifi` to show only Serial Monitor. |
+| `android-app` | `true` | On Android, open the firmware in the [Flasher Buddy](https://flasherbuddy.com) app. Set `android-app="false"` to turn it off. |
+
+---
+
+## Android
+
+On an Android phone the button opens the [Flasher Buddy](https://flasherbuddy.com) app with your manifest or GitHub repository. Without the app, Google Play opens so the visitor can install it, then tap the button again. Computers keep flashing in the browser with Web Serial.
+
+Opening firmware from a button needs Flasher Buddy 1.2.0 or newer.
+
+A `manifest` must be on a public `https://` address. With `http://`, `localhost` or a private network address the button behaves as it does without the app.
 
 ---
 
@@ -140,7 +151,7 @@ Your `manifest.json` describes the firmware files and flash settings. Ensure you
     {
       "chipFamily": "ESP32-S3",
       "parts": [
-        { "path": "bootloader.bin", "offset": 4096 },
+        { "path": "bootloader.bin", "offset": 0 },
         { "path": "partitions.bin", "offset": 32768 },
         { "path": "app.bin", "offset": 65536 }
       ]
@@ -148,6 +159,8 @@ Your `manifest.json` describes the firmware files and flash settings. Ensure you
   ]
 }
 ```
+
+The bootloader address depends on the chip: `4096` (0x1000) on ESP32 and ESP32-S2, `0` on ESP32-S3, C2, C3, C6, C61 and H2, and `8192` (0x2000) on ESP32-C5 and P4.
 
 ### Supported Flash Modes & Frequencies
 - **`mode`**: `"dio"`, `"qio"`, `"dout"`, `"qout"`, `"keep"`
@@ -292,14 +305,14 @@ The Web Serial API requires a Chromium-based desktop browser running in a secure
 
 | Browser | Desktop (Windows / macOS / Linux / ChromeOS) | Android Chrome | iOS / iPadOS Safari |
 |:---|:---:|:---:|:---:|
-| **Google Chrome** | Supported (Chrome 89+) | Not Supported | Not Supported |
+| **Google Chrome** | Supported (Chrome 89+) | USB on some devices (Chrome 148+, Android 17) | Not Supported |
 | **Microsoft Edge** | Supported (Edge 89+) | Not Supported | Not Supported |
 | **Brave** | Supported | Not Supported | Not Supported |
 | **Opera** | Supported (Opera 76+) | Not Supported | Not Supported |
 | **Mozilla Firefox** | [No Web Serial API](https://bugzilla.mozilla.org/show_bug.cgi?id=1602447) | Not Supported | Not Supported |
 | **Apple Safari** | [No Web Serial API](https://webkit.org/status/) | Not Supported | Not Supported |
 
-> **Note on Mobile Devices:** Android Chrome does not support the Web Serial API (Android OS does not grant browsers direct USB CDC-ACM serial port enumeration access). iOS and iPadOS require Apple WebKit, which lacks Web Serial. Flashing must be done from a desktop or laptop computer using a USB data cable.
+> **Note on Mobile Devices:** Chrome 148+ on Android has Web Serial, but wired USB ports only appear on [some Android 17 devices](https://groups.google.com/a/chromium.org/g/blink-dev/c/HBJ-uYFvkpM); most phones list none. On Android use the [Flasher Buddy](https://flasherbuddy.com) app. iOS and iPadOS lack Web Serial, so flash from a computer there.
 
 ---
 

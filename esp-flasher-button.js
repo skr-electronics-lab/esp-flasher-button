@@ -28,6 +28,7 @@
  *   baud          — Flash baud rate (default: 460800)
  *   theme         — Button theme: "red" | "dark" | "green" | "light" | "ghost" | "minimal" (default: "red")
  *   wifi          — Enable/disable Wi-Fi provisioning: "true" (default) | "false" (or no-wifi)
+ *   android-app   — On Android, open the firmware in the Flasher Buddy app; "false" turns it off
  *
  * Powered by esptool-js (Espressif).
  */
@@ -46,6 +47,41 @@
   const FLASH_FREQ_VALUES = ['keep', '80m', '40m', '26m', '20m'];
   const FLASH_SIZE_VALUES = ['detect', 'keep', '256KB', '512KB', '1MB', '2MB', '4MB', '8MB', '16MB'];
   const FLASH_SETTINGS_KEYS = ['mode', 'freq', 'flashSize', 'baud', 'erase', 'compress'];
+
+  // ── Flasher Buddy (Android app) ────────────────────────────────
+  const APP_PACKAGE = 'com.skrelectronicslab.flasherbuddy';
+  const APP_STORE   = `https://play.google.com/store/apps/details?id=${APP_PACKAGE}&referrer=utm_source%3Dflasher_button`;
+
+  function isAndroid() {
+    const platform = navigator.userAgentData?.platform;
+    return platform ? platform === 'Android' : /Android/i.test(navigator.userAgent);
+  }
+
+  // "ESP32-S3 (QFN56)" and "esp32s3" are both ESP32S3; "ESP32-D0WD" is a plain ESP32. Compared as
+  // whole families, because "ESP32-S3" also contains "ESP32".
+  function chipFamilyOf(name) {
+    const m = String(name || '').toUpperCase().replace(/[\s_-]/g, '')
+      .match(/ESP(?:8266|8285|32(?:S31|S2|S3|C61|C2|C3|C5|C6|H21|H2|H4|P4)?)/);
+    return !m ? '' : m[0] === 'ESP8285' ? 'ESP8266' : m[0];
+  }
+
+  // The app downloads from public https addresses only; anything else stays in the browser.
+  function isPublicHttps(url) {
+    if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 8192) return false;
+    const host = url.hostname.replace(/\.$/, '');
+    if (host.startsWith('[')) return /^\[[23][0-9a-f]{3}:/.test(host) && !/^\[200(2:|1::|1:0:)/.test(host);
+    if (/^\d+(\.\d+){3}$/.test(host)) {
+      const [a, b, c] = host.split('.').map(Number);
+      return !(a === 0 || a === 10 || a === 127 || a >= 224 ||
+        (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || (b === 0 && c === 0))) ||
+        (a === 198 && (b === 18 || b === 19)));
+    }
+    const labels = host.split('.');
+    return labels.length >= 2 &&
+      labels.every(l => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) &&
+      !/(^|\.)(localhost|local|localdomain|internal|intranet|lan|home\.arpa)$/.test(host);
+  }
 
   // ── MD5 Implementation (RFC 1321, Paul Johnston / blueimp) ─────
   function safeAdd(x, y) {
@@ -587,7 +623,32 @@
       }
     }
 
+    // Link that opens this firmware in Flasher Buddy, or '' where the browser flow applies.
+    _appLink() {
+      if (!isAndroid() || (this.getAttribute('android-app') || '').toLowerCase() === 'false') return '';
+      const manifest = this._manifestUrl.trim();
+      const repo = this._githubRepo;
+      if (repo) return /^[\w.-]+\/[\w.-]+$/.test(repo) ? this._intentLink(`gh=${encodeURIComponent(repo)}`) : '';
+      if (!manifest) return '';
+      let url;
+      try { url = new URL(manifest, document.baseURI); } catch (_) { return ''; }
+      url.hash = '';
+      if (!isPublicHttps(url)) return '';
+      return this._intentLink(`u=${encodeURIComponent(url.href)}`);
+    }
+
+    _intentLink(query) {
+      // Android opens the app; without it the browser follows the fallback to Google Play.
+      return `intent://flash?${query}#Intent;scheme=flasherbuddy;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(APP_STORE)};end`;
+    }
+
     async _onButtonClick() {
+      const appLink = this._appLink();
+      if (appLink) {
+        // Navigation has to happen inside the click, so nothing is awaited before it.
+        window.location.href = appLink;
+        return;
+      }
       if (!('serial' in navigator)) {
         alert('Web Serial is not supported in this browser.\n\nPlease open this page in Google Chrome, Microsoft Edge, Brave, or Opera on desktop (Windows, macOS, Linux). Mobile browsers are not supported.');
         return;
@@ -2967,11 +3028,8 @@
 
     _autoSelectBuildForChip() {
       if (!this._chipDetected || !this._manifest?.builds?.length) return;
-      const chip = this._chipDetected.toUpperCase();
-      const match = this._manifest.builds.find(b => {
-        const fam = (b.chipFamily || b.chip || '').toUpperCase();
-        return chip.includes(fam) || fam.includes(chip) || chip.startsWith(fam.replace('-', ''));
-      });
+      const chip = chipFamilyOf(this._chipDetected);
+      const match = chip && this._manifest.builds.find(b => chipFamilyOf(b.chipFamily || b.chip) === chip);
       if (match) {
         this._selectedBuild = match;
         const grid = this._modal?.querySelector('#__efb-vgrid');

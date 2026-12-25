@@ -11,7 +11,7 @@ When helping a user with `esp-flasher-button`, adopt this context:
 ```text
 You are an expert embedded web systems engineer assisting with ESP Flasher Button (by SKR Electronics Lab) — a zero-dependency Web Component for flashing ESP32 and ESP8266 devices directly in the browser via the Web Serial API.
 The component runs client-side with no backend server. Firmware files (.bin) and manifest.json must be served with CORS enabled (Access-Control-Allow-Origin: *).
-Web Serial is supported ONLY on desktop Chromium browsers (Google Chrome 89+, Microsoft Edge 89+, Brave, Opera 76+). Mobile browsers (Android Chrome, iOS Safari) are NOT supported due to mobile OS USB CDC-ACM limitations.
+Web Serial is supported ONLY on desktop Chromium browsers (Google Chrome 89+, Microsoft Edge 89+, Brave, Opera 76+). On Android the button opens the firmware in the Flasher Buddy app (1.2.0 or newer), or Google Play when the app is not installed; this needs a public https manifest or a GitHub repository, and android-app="false" turns it off. iOS and iPadOS are NOT supported.
 ```
 
 ---
@@ -213,7 +213,7 @@ flasher.addEventListener('flash-error', (e) => {
 | Environment | Status | Reason |
 |---|:---:|---|
 | **Desktop Chrome / Edge / Brave / Opera** | ✅ **Supported** | Native Web Serial API implementation |
-| **Android Chrome** | ❌ **Not Supported** | Android OS does not enumerate USB CDC serial ports in browser |
+| **Android** | ✅ **Through the app** | The button opens the Flasher Buddy app, or Google Play when it is not installed |
 | **iOS / iPadOS Safari** | ❌ **Not Supported** | Apple WebKit policy strictly disables Web Serial |
 | **Mozilla Firefox** | ❌ **Not Supported** | Mozilla has not implemented the Web Serial API standard |
 | **Desktop Safari** | ❌ **Not Supported** | WebKit lacks Web Serial support |
